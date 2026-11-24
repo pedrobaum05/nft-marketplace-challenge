@@ -66,14 +66,17 @@ export function useCart() {
     },
   })
 
+  const items = Array.isArray(cartQuery.data?.items)
+    ? cartQuery.data.items
+    : []
+
   return {
     cart: cartQuery.data,
-    items: cartQuery.data?.items ?? [],
-    itemCount:
-      cartQuery.data?.items.reduce(
-        (total, item) => total + item.quantity,
-        0,
-      ) ?? 0,
+    items,
+    itemCount: items.reduce(
+      (total, item) => total + item.quantity,
+      0,
+    ),
 
     isLoading: cartQuery.isLoading,
     isError: cartQuery.isError,
