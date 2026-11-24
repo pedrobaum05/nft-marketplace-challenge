@@ -70,6 +70,10 @@ export function CheckoutPage() {
     (wallet) => wallet.status === "connected",
   )
 
+  const orderWallet = order
+    ? wallets.find((wallet) => wallet.id === order.walletId)
+    : undefined
+
   async function handleCreateOrder() {
     if (!quote || !selectedWalletId) return
 
@@ -246,6 +250,15 @@ export function CheckoutPage() {
 
               <div className="space-y-3 text-sm">
                 <div className="flex justify-between">
+                  <span>Rede</span>
+                  <span className="font-medium">
+                    {quote.networkId === "ethereum"
+                      ? "Ethereum"
+                      : "Polygon"}
+                  </span>
+                </div>
+
+                <div className="flex justify-between">
                   <span>Subtotal</span>
                   <span>{formatETH(quote.subtotal)} ETH</span>
                 </div>
@@ -421,19 +434,150 @@ export function CheckoutPage() {
                 )}
 
                 {order.status === "confirmed" && (
-                  <div>
+                  <div className="space-y-5">
                     <p className="text-green-400">
                       Compra confirmada com sucesso!
                     </p>
 
+                    <div className="rounded-lg border border-green-500/30 p-5">
+                      <div className="mb-5 border-b border-white/10 pb-4">
+                        <h3 className="text-lg font-semibold">
+                          Comprovante da compra
+                        </h3>
+                        <p className="mt-1 text-xs text-gray-400">
+                          Comprovante demonstrativo — transação simulada
+                        </p>
+                      </div>
+
+                      <div className="space-y-3 text-sm">
+                        <div className="flex flex-col gap-1">
+                          <span className="text-gray-400">
+                            Identificação do pedido
+                          </span>
+                          <span className="break-all font-medium">
+                            {order.id}
+                          </span>
+                        </div>
+
+                        <div className="flex justify-between gap-4">
+                          <span className="text-gray-400">
+                            Data da compra
+                          </span>
+                          <span className="text-right">
+                            {new Date(order.createdAt).toLocaleString("pt-BR")}
+                          </span>
+                        </div>
+
+                        <div className="flex justify-between gap-4">
+                          <span className="text-gray-400">
+                            Rede
+                          </span>
+                          <span>
+                            {order.networkId === "ethereum"
+                              ? "Ethereum"
+                              : "Polygon"}
+                          </span>
+                        </div>
+
+                        <div className="flex flex-col gap-1">
+                          <span className="text-gray-400">
+                            Carteira utilizada
+                          </span>
+                          <span className="font-medium">
+                            {orderWallet?.name ?? "Carteira não disponível"}
+                          </span>
+                          <span className="break-all text-xs text-gray-400">
+                            {orderWallet?.address ?? `ID: ${order.walletId}`}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="my-5 border-t border-white/10" />
+
+                      <h4 className="mb-3 font-semibold">
+                        Itens adquiridos
+                      </h4>
+
+                      <div className="space-y-3">
+                        {order.items.map((item) => (
+                          <div
+                            key={item.id}
+                            className="flex justify-between gap-4 text-sm"
+                          >
+                            <div>
+                              <p className="font-medium">
+                                {item.nft.name}
+                              </p>
+                              <p className="text-xs text-gray-400">
+                                Quantidade: {item.quantity}
+                              </p>
+                            </div>
+
+                            <span className="whitespace-nowrap">
+                              {formatETH(item.nft.price)} ETH
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="my-5 border-t border-white/10" />
+
+                      <div className="space-y-3 text-sm">
+                        <div className="flex justify-between">
+                          <span className="text-gray-400">
+                            Subtotal
+                          </span>
+                          <span>
+                            {formatETH(order.subtotal)} ETH
+                          </span>
+                        </div>
+
+                        <div className="flex justify-between">
+                          <span className="text-gray-400">
+                            Desconto
+                          </span>
+                          <span>
+                            - {formatETH(order.discount)} ETH
+                          </span>
+                        </div>
+
+                        <div className="flex justify-between">
+                          <span className="text-gray-400">
+                            Taxa de rede
+                          </span>
+                          <span>
+                            {formatETH(order.networkFee)} ETH
+                          </span>
+                        </div>
+
+                        <div className="flex justify-between border-t border-white/10 pt-3 text-base font-bold">
+                          <span>Total pago</span>
+                          <span>
+                            {formatETH(order.total)} ETH
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="mt-5 rounded-lg bg-green-500/10 p-3 text-sm">
+                        <div className="flex justify-between gap-4">
+                          <span className="text-gray-400">
+                            Status
+                          </span>
+                          <span className="font-semibold text-green-400">
+                            Confirmado
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
                     {isRemoving && (
-                      <p className="mt-2 text-sm text-gray-400">
+                      <p className="text-sm text-gray-400">
                         Atualizando carrinho...
                       </p>
                     )}
 
                     {cartCleanupError && (
-                      <div className="mt-3 space-y-3">
+                      <div className="space-y-3">
                         <p role="alert" className="text-sm text-red-400">
                           {cartCleanupError}
                         </p>

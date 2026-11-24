@@ -14,7 +14,11 @@ import { nfts } from "../data/nfts"
 
 const QUOTES_STORAGE_KEY = "nft-marketplace:mock-quotes"
 const QUOTE_VALIDITY_MS = 5 * 60 * 1000
-const NETWORK_FEE = "0.005"
+
+const NETWORK_FEES = {
+  ethereum: "0.005",
+  polygon: "0.003",
+} as const
 
 interface StoredQuote {
   quote: CartQuote
@@ -153,10 +157,10 @@ function isValidQuoteRequest(
 ): value is CreateQuoteRequest {
   return (
     isRecord(value) &&
-    (
-      value.couponCode === undefined ||
-      typeof value.couponCode === "string"
-    )
+    (value.networkId === "ethereum" ||
+      value.networkId === "polygon") &&
+    (value.couponCode === undefined ||
+      typeof value.couponCode === "string")
   )
 }
 
@@ -219,7 +223,11 @@ export const checkoutHandlers = [
     try {
       const subtotal = calculateSubtotal(items)
       const discount = calculateDiscount(subtotal, coupon)
-      const networkFee = new Decimal(NETWORK_FEE)
+
+      const networkFee = new Decimal(
+        NETWORK_FEES[body.networkId],
+      )
+
       const total = subtotal.minus(discount).plus(networkFee)
 
       if (total.isNegative()) {
@@ -236,6 +244,7 @@ export const checkoutHandlers = [
       const quote: CartQuote = {
         quoteId: createQuoteId(),
         cartId: cart.id,
+        networkId: body.networkId,
         items,
         subtotal: subtotal.toString(),
         discount: discount.toString(),
