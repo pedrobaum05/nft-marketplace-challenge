@@ -1,5 +1,5 @@
 
-import { useState, type FormEvent } from "react"
+import { useEffect, useState, type FormEvent } from "react"
 
 import { AppHeader } from "@/components/layout/app-header"
 import { useAuth } from "@/hooks/use-auth"
@@ -27,50 +27,86 @@ export function AccountPage() {
 
   const [profileName, setProfileName] = useState(user?.name ?? "")
   const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl ?? "")
+  const [avatarPreviewError, setAvatarPreviewError] = useState(false)
+
   const [currentPassword, setCurrentPassword] = useState("")
   const [newPassword, setNewPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
+
   const [walletName, setWalletName] = useState("")
   const [walletAddress, setWalletAddress] = useState("")
-  const [feedback, setFeedback] = useState<string | null>(null)
-  const [errorFeedback, setErrorFeedback] = useState<string | null>(null)
+
+  const [profileFeedback, setProfileFeedback] = useState<string | null>(null)
+  const [profileError, setProfileError] = useState<string | null>(null)
+
+  const [passwordFeedback, setPasswordFeedback] = useState<string | null>(null)
+  const [passwordError, setPasswordError] = useState<string | null>(null)
+
+  const [walletFeedback, setWalletFeedback] = useState<string | null>(null)
+  const [walletError, setWalletError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!user) return
+
+    setProfileName(user.name)
+    setAvatarUrl(user.avatarUrl ?? "")
+    setAvatarPreviewError(false)
+  }, [user])
 
   if (!user) {
     return null
   }
 
-  function clearFeedback() {
-    setFeedback(null)
-    setErrorFeedback(null)
+  function clearProfileFeedback() {
+    setProfileFeedback(null)
+    setProfileError(null)
+  }
+
+  function clearPasswordFeedback() {
+    setPasswordFeedback(null)
+    setPasswordError(null)
+  }
+
+  function clearWalletFeedback() {
+    setWalletFeedback(null)
+    setWalletError(null)
   }
 
   async function handleUpdateProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    clearFeedback()
+    clearProfileFeedback()
+
+    const trimmedName = profileName.trim()
+    const trimmedAvatarUrl = avatarUrl.trim()
+
+    if (!trimmedName) {
+      setProfileError("Informe seu nome antes de salvar.")
+      return
+    }
 
     try {
       await updateProfile({
-        name: profileName.trim(),
-        avatarUrl: avatarUrl.trim() || null,
+        name: trimmedName,
+        avatarUrl: trimmedAvatarUrl || null,
       })
 
-      setFeedback("Perfil atualizado com sucesso.")
+      setProfileFeedback("Perfil atualizado com sucesso.")
     } catch {
-      setErrorFeedback("Não foi possível atualizar seu perfil.")
+      setProfileError("Não foi possível atualizar seu perfil. Tente novamente.")
     }
   }
 
   async function handleUpdatePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    clearFeedback()
+    clearPasswordFeedback()
 
     if (newPassword !== confirmPassword) {
-      setErrorFeedback("A confirmação da senha não corresponde.")
+      setPasswordError("A confirmação da senha não corresponde.")
       return
     }
 
     if (newPassword.length < 8) {
-      setErrorFeedback("A nova senha deve ter pelo menos 8 caracteres.")
+      setPasswordError("A nova senha deve ter pelo menos 8 caracteres.")
       return
     }
 
@@ -83,9 +119,9 @@ export function AccountPage() {
       setCurrentPassword("")
       setNewPassword("")
       setConfirmPassword("")
-      setFeedback("Senha alterada com sucesso.")
+      setPasswordFeedback("Senha alterada com sucesso.")
     } catch {
-      setErrorFeedback(
+      setPasswordError(
         "Não foi possível alterar a senha. Verifique a senha atual e tente novamente.",
       )
     }
@@ -93,34 +129,47 @@ export function AccountPage() {
 
   async function handleConnect(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    clearFeedback()
+    clearWalletFeedback()
+
+    const trimmedName = walletName.trim()
+    const trimmedAddress = walletAddress.trim()
+
+    if (!trimmedName || !trimmedAddress) {
+      setWalletError("Preencha o nome e o endereço da carteira.")
+      return
+    }
 
     try {
       await connect({
-        name: walletName.trim(),
-        address: walletAddress.trim(),
+        name: trimmedName,
+        address: trimmedAddress,
       })
 
       setWalletName("")
       setWalletAddress("")
-      setFeedback("Carteira conectada com sucesso.")
+      setWalletFeedback("Carteira conectada com sucesso.")
     } catch {
-      setErrorFeedback(
+      setWalletError(
         "Não foi possível conectar a carteira. Verifique os dados ou se ela já está cadastrada.",
       )
     }
   }
 
   async function handleDisconnect(walletId: string) {
-    clearFeedback()
+    clearWalletFeedback()
 
     try {
       await disconnect(walletId)
-      setFeedback("Carteira desconectada com sucesso.")
+      setWalletFeedback("Carteira desconectada com sucesso.")
     } catch {
-      setErrorFeedback("Não foi possível desconectar a carteira.")
+      setWalletError("Não foi possível desconectar a carteira.")
     }
   }
+
+  const normalizedAvatarUrl = avatarUrl.trim()
+  const avatarInitial = (profileName.trim() || user.name)
+    .charAt(0)
+    .toUpperCase()
 
   return (
     <>
@@ -141,6 +190,46 @@ export function AccountPage() {
             onSubmit={handleUpdateProfile}
             className="space-y-4 rounded-lg border border-border bg-card p-6"
           >
+            <div className="flex items-center gap-4">
+              <div
+                className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-muted"
+                aria-label="Pré-visualização do avatar"
+              >
+                {normalizedAvatarUrl && !avatarPreviewError ? (
+                  <img
+                    key={normalizedAvatarUrl}
+                    src={normalizedAvatarUrl}
+                    alt={`Avatar de ${profileName || user.name}`}
+                    className="h-full w-full object-cover"
+                    onError={() => setAvatarPreviewError(true)}
+                  />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="text-2xl font-semibold text-muted-foreground"
+                  >
+                    {avatarInitial}
+                  </span>
+                )}
+              </div>
+
+              <div className="space-y-1">
+                <p className="font-medium">Pré-visualização do avatar</p>
+
+                {normalizedAvatarUrl && avatarPreviewError ? (
+                  <p role="alert" className="text-sm text-destructive">
+                    Não foi possível carregar essa imagem. Verifique a URL.
+                  </p>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    {normalizedAvatarUrl
+                      ? "Confira como sua imagem ficará no perfil."
+                      : "Adicione uma URL para exibir sua foto de perfil."}
+                  </p>
+                )}
+              </div>
+            </div>
+
             <div className="space-y-2">
               <label htmlFor="profile-name" className="text-sm font-medium">
                 Nome
@@ -148,9 +237,13 @@ export function AccountPage() {
               <input
                 id="profile-name"
                 value={profileName}
-                onChange={(event) => setProfileName(event.target.value)}
+                onChange={(event) => {
+                  setProfileName(event.target.value)
+                  clearProfileFeedback()
+                }}
                 required
                 maxLength={100}
+                autoComplete="name"
                 className="w-full rounded-md border border-border bg-background px-3 py-2 text-foreground"
               />
             </div>
@@ -163,8 +256,13 @@ export function AccountPage() {
                 id="profile-avatar"
                 type="url"
                 value={avatarUrl}
-                onChange={(event) => setAvatarUrl(event.target.value)}
+                onChange={(event) => {
+                  setAvatarUrl(event.target.value)
+                  setAvatarPreviewError(false)
+                  clearProfileFeedback()
+                }}
                 placeholder="https://exemplo.com/avatar.png"
+                autoComplete="url"
                 className="w-full rounded-md border border-border bg-background px-3 py-2 text-foreground"
               />
               <p className="text-xs text-muted-foreground">
@@ -179,6 +277,18 @@ export function AccountPage() {
             >
               {isUpdatingProfile ? "Salvando..." : "Salvar perfil"}
             </button>
+
+            {profileFeedback && (
+              <p role="status" className="text-sm text-green-600">
+                {profileFeedback}
+              </p>
+            )}
+
+            {profileError && (
+              <p role="alert" className="text-sm text-destructive">
+                {profileError}
+              </p>
+            )}
           </form>
 
           <form
@@ -195,7 +305,10 @@ export function AccountPage() {
                 id="current-password"
                 type="password"
                 value={currentPassword}
-                onChange={(event) => setCurrentPassword(event.target.value)}
+                onChange={(event) => {
+                  setCurrentPassword(event.target.value)
+                  clearPasswordFeedback()
+                }}
                 required
                 autoComplete="current-password"
                 className="w-full rounded-md border border-border bg-background px-3 py-2 text-foreground"
@@ -210,7 +323,10 @@ export function AccountPage() {
                 id="new-password"
                 type="password"
                 value={newPassword}
-                onChange={(event) => setNewPassword(event.target.value)}
+                onChange={(event) => {
+                  setNewPassword(event.target.value)
+                  clearPasswordFeedback()
+                }}
                 required
                 minLength={8}
                 autoComplete="new-password"
@@ -226,7 +342,10 @@ export function AccountPage() {
                 id="confirm-password"
                 type="password"
                 value={confirmPassword}
-                onChange={(event) => setConfirmPassword(event.target.value)}
+                onChange={(event) => {
+                  setConfirmPassword(event.target.value)
+                  clearPasswordFeedback()
+                }}
                 required
                 minLength={8}
                 autoComplete="new-password"
@@ -246,20 +365,19 @@ export function AccountPage() {
             >
               {isUpdatingPassword ? "Alterando..." : "Alterar senha"}
             </button>
-          </form>
 
-          {(feedback || errorFeedback) && (
-            <p
-              role={errorFeedback ? "alert" : "status"}
-              className={
-                errorFeedback
-                  ? "text-sm text-destructive"
-                  : "text-sm text-foreground"
-              }
-            >
-              {errorFeedback ?? feedback}
-            </p>
-          )}
+            {passwordFeedback && (
+              <p role="status" className="text-sm text-green-600">
+                {passwordFeedback}
+              </p>
+            )}
+
+            {passwordError && (
+              <p role="alert" className="text-sm text-destructive">
+                {passwordError}
+              </p>
+            )}
+          </form>
 
           <div className="space-y-2 rounded-lg border border-border bg-card p-6">
             <h3 className="font-semibold">E-mail</h3>
@@ -294,7 +412,10 @@ export function AccountPage() {
               <input
                 id="wallet-name"
                 value={walletName}
-                onChange={(event) => setWalletName(event.target.value)}
+                onChange={(event) => {
+                  setWalletName(event.target.value)
+                  clearWalletFeedback()
+                }}
                 placeholder="Ex.: Minha carteira principal"
                 required
                 maxLength={50}
@@ -309,7 +430,10 @@ export function AccountPage() {
               <input
                 id="wallet-address"
                 value={walletAddress}
-                onChange={(event) => setWalletAddress(event.target.value)}
+                onChange={(event) => {
+                  setWalletAddress(event.target.value)
+                  clearWalletFeedback()
+                }}
                 placeholder="Informe um endereço fictício"
                 required
                 maxLength={128}
@@ -319,11 +443,25 @@ export function AccountPage() {
 
             <button
               type="submit"
-              disabled={isConnecting || !walletName.trim() || !walletAddress.trim()}
+              disabled={
+                isConnecting || !walletName.trim() || !walletAddress.trim()
+              }
               className="rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isConnecting ? "Conectando..." : "Conectar carteira"}
             </button>
+
+            {walletFeedback && (
+              <p role="status" className="text-sm text-green-600">
+                {walletFeedback}
+              </p>
+            )}
+
+            {walletError && (
+              <p role="alert" className="text-sm text-destructive">
+                {walletError}
+              </p>
+            )}
           </form>
 
           <div className="space-y-4">
