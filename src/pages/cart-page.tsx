@@ -7,13 +7,30 @@ import { AppHeader } from "@/components/layout/app-header"
 import { useAuth } from "@/hooks/use-auth"
 import { useCart } from "@/hooks/use-cart"
 import { createQuote } from "@/services/checkout.service"
-import type { CartQuote } from "@/types"
+import type { CartQuote, NetworkId } from "@/types"
 
 function formatETH(value: Decimal.Value): string {
   const amount = new Decimal(value)
 
   return amount.toFixed(Math.max(amount.decimalPlaces(), 3))
 }
+
+const NETWORKS: {
+  id: NetworkId
+  name: string
+  description: string
+}[] = [
+  {
+    id: "ethereum",
+    name: "Ethereum",
+    description: "Rede Ethereum",
+  },
+  {
+    id: "polygon",
+    name: "Polygon",
+    description: "Rede Polygon",
+  },
+]
 
 export function CartPage() {
   const { isAuthenticated } = useAuth()
@@ -33,6 +50,8 @@ export function CartPage() {
 
   const [actionError, setActionError] = useState("")
   const [couponCode, setCouponCode] = useState("")
+  const [selectedNetwork, setSelectedNetwork] =
+    useState<NetworkId>("ethereum")
   const [quote, setQuote] = useState<CartQuote | null>(null)
   const [quoteError, setQuoteError] = useState("")
   const [isQuoting, setIsQuoting] = useState(false)
@@ -93,11 +112,12 @@ export function CartPage() {
     setIsQuoting(true)
 
     try {
-      const newQuote = await createQuote(
-        couponCode.trim()
+      const newQuote = await createQuote({
+        networkId: selectedNetwork,
+        ...(couponCode.trim()
           ? { couponCode: couponCode.trim() }
-          : {},
-      )
+          : {}),
+      })
 
       setQuote(newQuote)
     } catch {
@@ -305,6 +325,39 @@ export function CartPage() {
               </div>
 
               <div className="space-y-3 border-t border-border pt-4">
+                <div className="space-y-2">
+                  <label
+                    htmlFor="network"
+                    className="block text-sm font-medium"
+                  >
+                    Rede blockchain
+                  </label>
+
+                  <select
+                    id="network"
+                    value={selectedNetwork}
+                    disabled={isQuoting}
+                    onChange={(event) => {
+                      setSelectedNetwork(event.target.value as NetworkId)
+                      setQuote(null)
+                      setQuoteError("")
+                    }}
+                    className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary disabled:opacity-50"
+                  >
+                    {NETWORKS.map((network) => (
+                      <option key={network.id} value={network.id}>
+                        {network.name}
+                      </option>
+                    ))}
+                  </select>
+
+                  <p className="text-xs text-muted-foreground">
+                    {NETWORKS.find(
+                      (network) => network.id === selectedNetwork,
+                    )?.description}
+                  </p>
+                </div>
+
                 <label
                   htmlFor="coupon-code"
                   className="block text-sm font-medium"
@@ -366,6 +419,18 @@ export function CartPage() {
 
                 {quote && (
                   <>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">
+                        Rede selecionada
+                      </span>
+
+                      <span>
+                        {NETWORKS.find(
+                          (network) => network.id === quote.networkId,
+                        )?.name ?? quote.networkId}
+                      </span>
+                    </div>
+
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">
                         Desconto

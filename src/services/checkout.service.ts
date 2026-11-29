@@ -7,7 +7,7 @@ import type {
 } from "@/types"
 
 export async function createQuote(
-  input: CreateQuoteRequest = {},
+  input: CreateQuoteRequest,
 ): Promise<CartQuote> {
   const { data } = await api.post<CartQuote>(
     "/checkout/quote",

@@ -1,4 +1,3 @@
-
 import type { DecimalString, ID } from "./common"
 import type { NFT } from "./nft"
 
@@ -20,13 +19,23 @@ export interface Coupon {
   description: string
 }
 
+export type NetworkId = "ethereum" | "polygon"
+
+export interface BlockchainNetwork {
+  id: NetworkId
+  name: string
+  currency: string
+}
+
 export interface CreateQuoteRequest {
   couponCode?: string
+  networkId: NetworkId
 }
 
 export interface CartQuote {
   quoteId: ID
   cartId: ID
+  networkId: NetworkId
   items: CartItem[]
   subtotal: DecimalString
   discount: DecimalString
@@ -43,6 +52,7 @@ export interface Order {
   userId: ID
   quoteId: ID
   walletId: ID
+  networkId: NetworkId
   items: CartItem[]
   subtotal: DecimalString
   discount: DecimalString

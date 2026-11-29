@@ -211,6 +211,7 @@ export const orderHandlers = [
       userId: session.user.id,
       quoteId: quote.quoteId,
       walletId: wallet.id,
+      networkId: quote.networkId,
       items: quote.items,
       subtotal: quote.subtotal,
       discount: quote.discount,
