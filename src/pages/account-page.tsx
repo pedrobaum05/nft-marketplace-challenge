@@ -1,5 +1,6 @@
 
 import { useEffect, useState, type FormEvent } from "react"
+import { Link } from "@tanstack/react-router"
 
 import { AppHeader } from "@/components/layout/app-header"
 import { useAuth } from "@/hooks/use-auth"
@@ -21,8 +22,12 @@ export function AccountPage() {
     refetch,
     connect,
     disconnect,
+    updateWallet,
+    deleteWallet,
     isConnecting,
     isDisconnecting,
+    isUpdatingWallet,
+    isDeletingWallet,
   } = useWallets()
 
   const [profileName, setProfileName] = useState(user?.name ?? "")
@@ -35,6 +40,8 @@ export function AccountPage() {
 
   const [walletName, setWalletName] = useState("")
   const [walletAddress, setWalletAddress] = useState("")
+  const [editingWalletId, setEditingWalletId] = useState<string | null>(null)
+  const [editingWalletName, setEditingWalletName] = useState("")
 
   const [profileFeedback, setProfileFeedback] = useState<string | null>(null)
   const [profileError, setProfileError] = useState<string | null>(null)
@@ -52,6 +59,19 @@ export function AccountPage() {
     setAvatarUrl(user.avatarUrl ?? "")
     setAvatarPreviewError(false)
   }, [user])
+
+  useEffect(() => {
+    if (!editingWalletId) return
+
+    const editingWallet = wallets.find(
+      (wallet) => wallet.id === editingWalletId,
+    )
+
+    if (!editingWallet || editingWallet.status !== "connected") {
+      setEditingWalletId(null)
+      setEditingWalletName("")
+    }
+  }, [wallets, editingWalletId])
 
   if (!user) {
     return null
@@ -155,6 +175,52 @@ export function AccountPage() {
     }
   }
 
+  function handleStartEditing(walletId: string, currentName: string) {
+    clearWalletFeedback()
+    setEditingWalletId(walletId)
+    setEditingWalletName(currentName)
+  }
+
+  function handleCancelEditing() {
+    setEditingWalletId(null)
+    setEditingWalletName("")
+  }
+
+  async function handleUpdateWallet(
+    event: FormEvent<HTMLFormElement>,
+    walletId: string,
+  ) {
+    event.preventDefault()
+    clearWalletFeedback()
+
+    const wallet = wallets.find((item) => item.id === walletId)
+
+    if (!wallet || wallet.status !== "connected") {
+      handleCancelEditing()
+      setWalletError("Somente carteiras conectadas podem ser editadas.")
+      return
+    }
+
+    const trimmedName = editingWalletName.trim()
+
+    if (!trimmedName) {
+      setWalletError("Informe um nome válido para a carteira.")
+      return
+    }
+
+    try {
+      await updateWallet({
+        walletId,
+        name: trimmedName,
+      })
+
+      handleCancelEditing()
+      setWalletFeedback("Nome da carteira atualizado com sucesso.")
+    } catch {
+      setWalletError("Não foi possível atualizar o nome da carteira.")
+    }
+  }
+
   async function handleDisconnect(walletId: string) {
     clearWalletFeedback()
 
@@ -163,6 +229,30 @@ export function AccountPage() {
       setWalletFeedback("Carteira desconectada com sucesso.")
     } catch {
       setWalletError("Não foi possível desconectar a carteira.")
+    }
+  }
+
+  async function handleDeleteWallet(walletId: string) {
+    const wallet = wallets.find((item) => item.id === walletId)
+
+    if (!wallet || wallet.status !== "disconnected") {
+      setWalletError("Somente carteiras desconectadas podem ser excluídas.")
+      return
+    }
+
+    const confirmed = window.confirm(
+      `Deseja realmente excluir a carteira "${wallet.name}"? Essa ação não poderá ser desfeita.`,
+    )
+
+    if (!confirmed) return
+
+    clearWalletFeedback()
+
+    try {
+      await deleteWallet(walletId)
+      setWalletFeedback("Carteira excluída com sucesso.")
+    } catch {
+      setWalletError("Não foi possível excluir a carteira.")
     }
   }
 
@@ -176,7 +266,16 @@ export function AccountPage() {
       <AppHeader />
 
       <main className="min-h-screen space-y-8 bg-background p-8 text-foreground">
-        <h1 className="text-3xl font-bold">Minha conta</h1>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h1 className="text-3xl font-bold">Minha conta</h1>
+
+          <Link
+            to="/"
+            className="rounded-md border border-border px-4 py-2 text-sm font-medium transition hover:border-primary hover:bg-muted"
+          >
+            Voltar ao catálogo
+          </Link>
+        </div>
 
         <section className="max-w-2xl space-y-6">
           <div>
@@ -496,48 +595,123 @@ export function AccountPage() {
 
             {!isLoading &&
               !error &&
-              wallets.map((wallet) => (
-                <article
-                  key={wallet.id}
-                  className="space-y-3 rounded-lg border border-border bg-card p-5"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h4 className="font-semibold">{wallet.name}</h4>
-                    <span
-                      className={
-                        wallet.status === "connected"
-                          ? "text-sm text-green-500"
-                          : "text-sm text-muted-foreground"
-                      }
-                    >
-                      {wallet.status === "connected"
-                        ? "Conectada"
-                        : "Desconectada"}
-                    </span>
-                  </div>
+              wallets.map((wallet) => {
+                const isConnected = wallet.status === "connected"
+                const isEditing = editingWalletId === wallet.id
 
-                  <div>
-                    <p className="text-xs text-muted-foreground">Endereço</p>
-                    <p className="break-all text-sm">{wallet.address}</p>
-                  </div>
+                return (
+                  <article
+                    key={wallet.id}
+                    className="space-y-3 rounded-lg border border-border bg-card p-5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      {isEditing ? (
+                        <form
+                          onSubmit={(event) =>
+                            void handleUpdateWallet(event, wallet.id)
+                          }
+                          className="flex min-w-0 flex-1 flex-wrap items-center gap-2"
+                        >
+                          <label
+                            htmlFor={`wallet-edit-${wallet.id}`}
+                            className="sr-only"
+                          >
+                            Novo nome da carteira
+                          </label>
+                          <input
+                            id={`wallet-edit-${wallet.id}`}
+                            value={editingWalletName}
+                            onChange={(event) => {
+                              setEditingWalletName(event.target.value)
+                              clearWalletFeedback()
+                            }}
+                            maxLength={50}
+                            required
+                            autoFocus
+                            className="min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground"
+                          />
 
-                  <div>
-                    <p className="text-xs text-muted-foreground">Saldo</p>
-                    <p className="font-medium">{wallet.balance} ETH</p>
-                  </div>
+                          <button
+                            type="submit"
+                            disabled={
+                              isUpdatingWallet || !editingWalletName.trim()
+                            }
+                            className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            {isUpdatingWallet ? "Salvando..." : "Salvar"}
+                          </button>
 
-                  {wallet.status === "connected" && (
-                    <button
-                      type="button"
-                      onClick={() => void handleDisconnect(wallet.id)}
-                      disabled={isDisconnecting}
-                      className="rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-50"
-                    >
-                      {isDisconnecting ? "Desconectando..." : "Desconectar"}
-                    </button>
-                  )}
-                </article>
-              ))}
+                          <button
+                            type="button"
+                            onClick={handleCancelEditing}
+                            disabled={isUpdatingWallet}
+                            className="rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-50"
+                          >
+                            Cancelar
+                          </button>
+                        </form>
+                      ) : (
+                        <h4 className="font-semibold">{wallet.name}</h4>
+                      )}
+
+                      <span
+                        className={
+                          isConnected
+                            ? "text-sm text-green-500"
+                            : "text-sm text-muted-foreground"
+                        }
+                      >
+                        {isConnected ? "Conectada" : "Desconectada"}
+                      </span>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-muted-foreground">Endereço</p>
+                      <p className="break-all text-sm">{wallet.address}</p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-muted-foreground">Saldo</p>
+                      <p className="font-medium">{wallet.balance} ETH</p>
+                    </div>
+
+                    {!isEditing && isConnected && (
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleStartEditing(wallet.id, wallet.name)
+                          }
+                          disabled={isUpdatingWallet || isDisconnecting}
+                          className="rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          Editar nome
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => void handleDisconnect(wallet.id)}
+                          disabled={isDisconnecting || isUpdatingWallet}
+                          className="rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {isDisconnecting ? "Desconectando..." : "Desconectar"}
+                        </button>
+                      </div>
+                    )}
+
+                    {!isConnected && (
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteWallet(wallet.id)}
+                        disabled={isDeletingWallet}
+                        className="rounded-md border border-destructive px-3 py-2 text-sm font-medium text-destructive hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {isDeletingWallet ? "Excluindo..." : "Excluir carteira"}
+                      </button>
+                    )}
+                  </article>
+                )
+              })}
           </div>
         </section>
       </main>

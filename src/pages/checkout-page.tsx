@@ -1,7 +1,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { useSearch } from "@tanstack/react-router"
+import { Link, useSearch } from "@tanstack/react-router"
 import Decimal from "decimal.js"
 
 import { AppHeader } from "@/components/layout/app-header"
@@ -195,9 +195,18 @@ export function CheckoutPage() {
       <AppHeader />
 
       <main className="mx-auto w-full max-w-5xl px-4 py-8">
-        <h1 className="mb-8 text-2xl font-bold">
-          Finalizar compra
-        </h1>
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+          <h1 className="text-2xl font-bold">
+            Finalizar compra
+          </h1>
+
+          <Link
+            to="/cart"
+            className="inline-flex items-center rounded-lg border border-border px-5 py-3 text-sm font-semibold transition hover:border-primary hover:bg-muted"
+          >
+            Voltar ao carrinho
+          </Link>
+        </div>
 
         {quoteQuery.isLoading && (
           <p>Carregando cotação...</p>
@@ -592,6 +601,13 @@ export function CheckoutPage() {
                         </button>
                       </div>
                     )}
+
+                    <Link
+                      to="/"
+                      className="inline-flex rounded-lg bg-orange-500 px-5 py-3 font-semibold text-white transition hover:bg-orange-600"
+                    >
+                      Voltar ao catálogo
+                    </Link>
                   </div>
                 )}
 
