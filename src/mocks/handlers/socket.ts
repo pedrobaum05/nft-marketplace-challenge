@@ -19,11 +19,9 @@ const socketConnectionHandler = socket.addEventListener(
 
     connections.set(server, null)
 
-    // O binding não envia os pacotes de heartbeat do Engine.IO.
-    // O pacote "2" representa um ping do servidor.
     const heartbeat = setInterval(() => {
       try {
-        connection.server.send("2")
+        connection.client.send("2")
       } catch {
         clearInterval(heartbeat)
         connections.delete(server)
