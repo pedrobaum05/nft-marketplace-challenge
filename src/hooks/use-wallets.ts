@@ -8,11 +8,18 @@ import {
 import type { ConnectWalletInput } from "@/types"
 import {
   connectWallet,
+  deleteWallet,
   disconnectWallet,
   getWallets,
+  updateWallet,
 } from "@/services/wallet.service"
 
 const WALLETS_QUERY_KEY = ["wallets"] as const
+
+interface UpdateWalletVariables {
+  walletId: string
+  name: string
+}
 
 export function useWallets() {
   const queryClient = useQueryClient()
@@ -42,14 +49,39 @@ export function useWallets() {
     },
   })
 
+  const updateMutation = useMutation({
+    mutationFn: ({ walletId, name }: UpdateWalletVariables) =>
+      updateWallet(walletId, { name }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: WALLETS_QUERY_KEY,
+      })
+    },
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: (walletId: string) => deleteWallet(walletId),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: WALLETS_QUERY_KEY,
+      })
+    },
+  })
+
   return {
     wallets: walletsQuery.data ?? [],
     isLoading: walletsQuery.isLoading,
     error: walletsQuery.error,
     refetch: walletsQuery.refetch,
+
     connect: connectMutation.mutateAsync,
     disconnect: disconnectMutation.mutateAsync,
+    updateWallet: updateMutation.mutateAsync,
+    deleteWallet: deleteMutation.mutateAsync,
+
     isConnecting: connectMutation.isPending,
     isDisconnecting: disconnectMutation.isPending,
+    isUpdatingWallet: updateMutation.isPending,
+    isDeletingWallet: deleteMutation.isPending,
   }
 }

@@ -8,8 +8,6 @@ interface StoredWallet extends Wallet {
   userId: string
 }
 
-const WALLETS_STORAGE_KEY = "nft-marketplace:mock-wallets"
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null
 }
@@ -32,7 +30,7 @@ function isStoredWallet(value: unknown): value is StoredWallet {
 
 function readWallets(): StoredWallet[] {
   try {
-    const stored = localStorage.getItem(WALLETS_STORAGE_KEY)
+    const stored = localStorage.getItem("nft-marketplace:mock-wallets")
 
     if (!stored) {
       return []
@@ -51,7 +49,10 @@ function readWallets(): StoredWallet[] {
 }
 
 function saveWallets(wallets: StoredWallet[]): void {
-  localStorage.setItem(WALLETS_STORAGE_KEY, JSON.stringify(wallets))
+  localStorage.setItem(
+    "nft-marketplace:mock-wallets",
+    JSON.stringify(wallets),
+  )
 }
 
 function toPublicWallet(wallet: StoredWallet): Wallet {
@@ -63,6 +64,27 @@ function toPublicWallet(wallet: StoredWallet): Wallet {
     status: wallet.status,
     createdAt: wallet.createdAt,
   }
+}
+
+function getAuthenticatedWallet(
+  walletId: string,
+): { wallets: StoredWallet[]; wallet: StoredWallet } | null {
+  const session = getActiveSession()
+
+  if (!session) {
+    return null
+  }
+
+  const wallets = readWallets()
+  const wallet = wallets.find(
+    (item) => item.id === walletId && item.userId === session.user.id,
+  )
+
+  if (!wallet) {
+    return null
+  }
+
+  return { wallets, wallet }
 }
 
 export const walletHandlers = [
@@ -145,38 +167,136 @@ export const walletHandlers = [
     })
   }),
 
-  http.delete("/api/wallets/:walletId", ({ params }) => {
-    const session = getActiveSession()
+  // Desconecta a carteira, mas mantém seu registro.
+  http.patch("/api/wallets/:walletId/disconnect", ({ params }) => {
+    const result = getAuthenticatedWallet(String(params.walletId))
 
-    if (!session) {
+    if (!getActiveSession()) {
       return HttpResponse.json(
         { message: "Autenticação necessária." },
         { status: 401 },
       )
     }
 
-    const wallets = readWallets()
-    const walletIndex = wallets.findIndex(
-      (wallet) =>
-        wallet.id === String(params.walletId) &&
-        wallet.userId === session.user.id,
-    )
-
-    if (walletIndex === -1) {
+    if (!result) {
       return HttpResponse.json(
         { message: "Carteira não encontrada." },
         { status: 404 },
       )
     }
 
+    if (result.wallet.status === "disconnected") {
+      return HttpResponse.json(
+        { message: "Esta carteira já está desconectada." },
+        { status: 409 },
+      )
+    }
+
     const updatedWallet: StoredWallet = {
-      ...wallets[walletIndex],
+      ...result.wallet,
       status: "disconnected",
     }
 
-    wallets[walletIndex] = updatedWallet
-    saveWallets(wallets)
+    const updatedWallets = result.wallets.map((wallet) =>
+      wallet.id === updatedWallet.id ? updatedWallet : wallet,
+    )
+
+    saveWallets(updatedWallets)
 
     return HttpResponse.json(toPublicWallet(updatedWallet))
+  }),
+
+  // Edita o nome somente de carteiras conectadas.
+  http.patch("/api/wallets/:walletId", async ({ params, request }) => {
+    const result = getAuthenticatedWallet(String(params.walletId))
+
+    if (!getActiveSession()) {
+      return HttpResponse.json(
+        { message: "Autenticação necessária." },
+        { status: 401 },
+      )
+    }
+
+    if (!result) {
+      return HttpResponse.json(
+        { message: "Carteira não encontrada." },
+        { status: 404 },
+      )
+    }
+
+    if (result.wallet.status !== "connected") {
+      return HttpResponse.json(
+        { message: "Somente carteiras conectadas podem ser editadas." },
+        { status: 409 },
+      )
+    }
+
+    const body: unknown = await request.json()
+
+    if (
+      !isRecord(body) ||
+      Object.keys(body).some((key) => key !== "name")
+    ) {
+      return HttpResponse.json(
+        { message: "Envie somente o novo nome da carteira." },
+        { status: 400 },
+      )
+    }
+
+    const name = typeof body.name === "string" ? body.name.trim() : ""
+
+    if (!name) {
+      return HttpResponse.json(
+        { message: "Informe um nome válido para a carteira." },
+        { status: 400 },
+      )
+    }
+
+    const updatedWallet: StoredWallet = {
+      ...result.wallet,
+      name,
+    }
+
+    const updatedWallets = result.wallets.map((wallet) =>
+      wallet.id === updatedWallet.id ? updatedWallet : wallet,
+    )
+
+    saveWallets(updatedWallets)
+
+    return HttpResponse.json(toPublicWallet(updatedWallet))
+  }),
+
+  // Exclui definitivamente somente carteiras desconectadas.
+  http.delete("/api/wallets/:walletId", ({ params }) => {
+    const result = getAuthenticatedWallet(String(params.walletId))
+
+    if (!getActiveSession()) {
+      return HttpResponse.json(
+        { message: "Autenticação necessária." },
+        { status: 401 },
+      )
+    }
+
+    if (!result) {
+      return HttpResponse.json(
+        { message: "Carteira não encontrada." },
+        { status: 404 },
+      )
+    }
+
+    if (result.wallet.status !== "disconnected") {
+      return HttpResponse.json(
+        { message: "Desconecte a carteira antes de excluí-la." },
+        { status: 409 },
+      )
+    }
+
+    const updatedWallets = result.wallets.filter(
+      (wallet) => wallet.id !== result.wallet.id,
+    )
+
+    saveWallets(updatedWallets)
+
+    return new HttpResponse(null, { status: 204 })
   }),
 ]
