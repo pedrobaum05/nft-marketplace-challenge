@@ -6,6 +6,7 @@ import { AppHeader } from "@/components/layout/app-header"
 import { useAuth } from "@/hooks/use-auth"
 import { useFavorites } from "@/hooks/use-favorites"
 import { useNFTs } from "@/hooks/use-nfts"
+import { useToast } from "@/hooks/use-toast"
 
 const sortOptions = {
   newest: {
@@ -84,6 +85,7 @@ export function CatalogPage() {
   const navigate = useNavigate({ from: "/" })
 
   const { isAuthenticated } = useAuth()
+  const { toast } = useToast()
 
   const {
     favorites,
@@ -165,13 +167,33 @@ export function CatalogPage() {
     })
   }
 
-  function handleToggleFavorite(nftId: string) {
-    if (favorites.includes(nftId)) {
-      removeFavorite(nftId)
-      return
-    }
+  async function handleToggleFavorite(nftId: string) {
+    const isFavorite = favorites.includes(nftId)
 
-    addFavorite(nftId)
+    try {
+      if (isFavorite) {
+        await removeFavorite(nftId)
+
+        toast({
+          message: "NFT removido dos favoritos.",
+          variant: "success",
+        })
+
+        return
+      }
+
+      await addFavorite(nftId)
+
+      toast({
+        message: "NFT adicionado aos favoritos.",
+        variant: "success",
+      })
+    } catch {
+      toast({
+        message: "Não foi possível atualizar seus favoritos. Tente novamente.",
+        variant: "error",
+      })
+    }
   }
 
   if (isPending) {
@@ -361,7 +383,7 @@ export function CatalogPage() {
                     {isAuthenticated && (
                       <button
                         type="button"
-                        onClick={() => handleToggleFavorite(nft.id)}
+                        onClick={() => void handleToggleFavorite(nft.id)}
                         disabled={isUpdating}
                         aria-pressed={isFavorite}
                         aria-label={
