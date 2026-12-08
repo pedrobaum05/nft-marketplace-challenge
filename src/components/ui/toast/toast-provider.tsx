@@ -1,6 +1,5 @@
 
 import {
-  createContext,
   useCallback,
   useEffect,
   useRef,
@@ -8,30 +7,16 @@ import {
   type ReactNode,
 } from "react"
 
+import {
+  ToastContext,
+  type Toast,
+  type ToastOptions,
+} from "./toast-context"
 import { ToastContainer } from "./toast-container"
-
-export type ToastVariant = "success" | "error" | "info"
-
-export interface ToastOptions {
-  message: string
-  variant: ToastVariant
-  duration?: number
-}
-
-export interface Toast extends ToastOptions {
-  id: number
-}
-
-interface ToastContextValue {
-  addToast: (options: ToastOptions) => number
-  dismissToast: (id: number) => void
-}
 
 interface ToastProviderProps {
   children: ReactNode
 }
-
-export const ToastContext = createContext<ToastContextValue | null>(null)
 
 const DEFAULT_DURATION = 4000
 
@@ -71,9 +56,11 @@ export function ToastProvider({ children }: ToastProviderProps) {
   )
 
   useEffect(() => {
+    const activeTimers = timers.current
+
     return () => {
-      timers.current.forEach(clearTimeout)
-      timers.current.clear()
+      activeTimers.forEach((timer) => clearTimeout(timer))
+      activeTimers.clear()
     }
   }, [])
 

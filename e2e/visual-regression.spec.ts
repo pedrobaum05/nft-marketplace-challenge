@@ -21,6 +21,7 @@ async function connectWallet(page: Page): Promise<void> {
 
   await page.getByLabel("Nome da carteira").fill("Carteira Visual")
   await page.getByLabel("Endereço da carteira").fill(`0x${"1".repeat(40)}`)
+
   await page.getByRole("button", { name: "Conectar carteira" }).click()
 
   await expect(page.getByRole("status")).toHaveText(
@@ -44,6 +45,7 @@ async function preparePayment(page: Page): Promise<void> {
   await addNftToCart(page)
 
   await page.goto("/cart")
+
   await page.getByRole("button", { name: "Gerar cotação" }).click()
 
   const checkoutLink = page.getByRole("link", {
@@ -65,24 +67,32 @@ async function preparePayment(page: Page): Promise<void> {
 }
 
 async function captureVisual(page: Page, name: string): Promise<void> {
+  await expect
+    .poll(
+      async () =>
+        page.locator("img").evaluateAll((elements) => {
+          const images = elements as HTMLImageElement[]
+
+          return images.every(
+            (image) =>
+              image.complete &&
+              image.naturalWidth > 0 &&
+              image.naturalHeight > 0,
+          )
+        }),
+      {
+        message:
+          "Todas as imagens devem carregar corretamente antes da captura.",
+        timeout: 15000,
+      },
+    )
+    .toBe(true)
+
   await page.evaluate(async () => {
     await document.fonts.ready
 
-    const images = Array.from(document.images)
-
     await Promise.all(
-      images.map(async (image) => {
-        if (!image.complete) {
-          await new Promise<void>((resolve) => {
-            image.addEventListener("load", () => resolve(), { once: true })
-            image.addEventListener("error", () => resolve(), { once: true })
-          })
-        }
-
-        if (typeof image.decode === "function") {
-          await image.decode().catch(() => undefined)
-        }
-      }),
+      Array.from(document.images).map((image) => image.decode()),
     )
   })
 
@@ -132,6 +142,7 @@ for (const viewport of viewports) {
     test("carrinho", async ({ page }) => {
       await registerUser(page)
       await addNftToCart(page)
+
       await page.goto("/cart")
 
       await expect(

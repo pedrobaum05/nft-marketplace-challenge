@@ -1,5 +1,5 @@
 
-import type { Toast } from "./toast-provider"
+import type { Toast } from "./toast-context"
 
 import { ToastItem } from "./toast-item"
 
