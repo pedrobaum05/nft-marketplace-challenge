@@ -1,10 +1,11 @@
 
-import { useState } from "react"
 import axios from "axios"
 import { Link } from "@tanstack/react-router"
+
 import { AppHeader } from "@/components/layout/app-header"
-import { useNFT } from "@/hooks/use-nft"
 import { useCart } from "@/hooks/use-cart"
+import { useNFT } from "@/hooks/use-nft"
+import { useToast } from "@/hooks/use-toast"
 
 interface NFTDetailPageProps {
   nftId: string
@@ -13,26 +14,32 @@ interface NFTDetailPageProps {
 export function NFTDetailPage({ nftId }: NFTDetailPageProps) {
   const { data: nft, isPending, isError, error, refetch } = useNFT(nftId)
   const { addItem, isAdding } = useCart()
-
-  const [cartMessage, setCartMessage] = useState("")
-  const [cartError, setCartError] = useState("")
+  const { toast } = useToast()
 
   async function handleAddToCart() {
     if (!nft) return
 
-    setCartMessage("")
-    setCartError("")
-
     try {
       await addItem({ nftId: nft.id })
-      setCartMessage("NFT adicionado ao carrinho com sucesso.")
+
+      toast({
+        message: "NFT adicionado ao carrinho com sucesso.",
+        variant: "success",
+      })
     } catch (error: unknown) {
       if (axios.isAxiosError(error) && error.response?.status === 409) {
-        setCartError("Este NFT já está no carrinho.")
+        toast({
+          message: "Este NFT já está no carrinho.",
+          variant: "info",
+        })
         return
       }
 
-      setCartError("Não foi possível adicionar este NFT ao carrinho. Tente novamente.")
+      toast({
+        message:
+          "Não foi possível adicionar este NFT ao carrinho. Tente novamente.",
+        variant: "error",
+      })
     }
   }
 
@@ -51,7 +58,9 @@ export function NFTDetailPage({ nftId }: NFTDetailPageProps) {
         <AppHeader />
         <main className="space-y-4 p-8">
           <p>Erro ao carregar NFT: {error.message}</p>
-          <button onClick={() => refetch()}>Tentar novamente</button>
+          <button type="button" onClick={() => void refetch()}>
+            Tentar novamente
+          </button>
         </main>
       </>
     )
@@ -130,18 +139,6 @@ export function NFTDetailPage({ nftId }: NFTDetailPageProps) {
                       ? "Indisponível"
                       : "Adicionar ao carrinho"}
                 </button>
-
-                {cartMessage && (
-                  <p role="status" className="text-sm text-green-600">
-                    {cartMessage}
-                  </p>
-                )}
-
-                {cartError && (
-                  <p role="alert" className="text-sm text-destructive">
-                    {cartError}
-                  </p>
-                )}
               </div>
 
               <div className="space-y-2">

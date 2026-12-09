@@ -3,10 +3,13 @@ import { useEffect, useState, type FormEvent } from "react"
 import { Link } from "@tanstack/react-router"
 
 import { AppHeader } from "@/components/layout/app-header"
+import { useToast } from "@/hooks/use-toast"
 import { useAuth } from "@/hooks/use-auth"
 import { useWallets } from "@/hooks/use-wallets"
 
 export function AccountPage() {
+  const { toast } = useToast()
+
   const {
     user,
     updateProfile,
@@ -43,13 +46,8 @@ export function AccountPage() {
   const [editingWalletId, setEditingWalletId] = useState<string | null>(null)
   const [editingWalletName, setEditingWalletName] = useState("")
 
-  const [profileFeedback, setProfileFeedback] = useState<string | null>(null)
   const [profileError, setProfileError] = useState<string | null>(null)
-
-  const [passwordFeedback, setPasswordFeedback] = useState<string | null>(null)
   const [passwordError, setPasswordError] = useState<string | null>(null)
-
-  const [walletFeedback, setWalletFeedback] = useState<string | null>(null)
   const [walletError, setWalletError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -77,24 +75,21 @@ export function AccountPage() {
     return null
   }
 
-  function clearProfileFeedback() {
-    setProfileFeedback(null)
+  function clearProfileError() {
     setProfileError(null)
   }
 
-  function clearPasswordFeedback() {
-    setPasswordFeedback(null)
+  function clearPasswordError() {
     setPasswordError(null)
   }
 
-  function clearWalletFeedback() {
-    setWalletFeedback(null)
+  function clearWalletError() {
     setWalletError(null)
   }
 
   async function handleUpdateProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    clearProfileFeedback()
+    clearProfileError()
 
     const trimmedName = profileName.trim()
     const trimmedAvatarUrl = avatarUrl.trim()
@@ -110,7 +105,10 @@ export function AccountPage() {
         avatarUrl: trimmedAvatarUrl || null,
       })
 
-      setProfileFeedback("Perfil atualizado com sucesso.")
+      toast({
+        message: "Perfil atualizado com sucesso.",
+        variant: "success",
+      })
     } catch {
       setProfileError("Não foi possível atualizar seu perfil. Tente novamente.")
     }
@@ -118,7 +116,7 @@ export function AccountPage() {
 
   async function handleUpdatePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    clearPasswordFeedback()
+    clearPasswordError()
 
     if (newPassword !== confirmPassword) {
       setPasswordError("A confirmação da senha não corresponde.")
@@ -139,7 +137,11 @@ export function AccountPage() {
       setCurrentPassword("")
       setNewPassword("")
       setConfirmPassword("")
-      setPasswordFeedback("Senha alterada com sucesso.")
+
+      toast({
+        message: "Senha alterada com sucesso.",
+        variant: "success",
+      })
     } catch {
       setPasswordError(
         "Não foi possível alterar a senha. Verifique a senha atual e tente novamente.",
@@ -149,7 +151,7 @@ export function AccountPage() {
 
   async function handleConnect(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    clearWalletFeedback()
+    clearWalletError()
 
     const trimmedName = walletName.trim()
     const trimmedAddress = walletAddress.trim()
@@ -167,7 +169,11 @@ export function AccountPage() {
 
       setWalletName("")
       setWalletAddress("")
-      setWalletFeedback("Carteira conectada com sucesso.")
+
+      toast({
+        message: "Carteira conectada com sucesso.",
+        variant: "success",
+      })
     } catch {
       setWalletError(
         "Não foi possível conectar a carteira. Verifique os dados ou se ela já está cadastrada.",
@@ -176,7 +182,7 @@ export function AccountPage() {
   }
 
   function handleStartEditing(walletId: string, currentName: string) {
-    clearWalletFeedback()
+    clearWalletError()
     setEditingWalletId(walletId)
     setEditingWalletName(currentName)
   }
@@ -191,7 +197,7 @@ export function AccountPage() {
     walletId: string,
   ) {
     event.preventDefault()
-    clearWalletFeedback()
+    clearWalletError()
 
     const wallet = wallets.find((item) => item.id === walletId)
 
@@ -215,18 +221,26 @@ export function AccountPage() {
       })
 
       handleCancelEditing()
-      setWalletFeedback("Nome da carteira atualizado com sucesso.")
+
+      toast({
+        message: "Nome da carteira atualizado com sucesso.",
+        variant: "success",
+      })
     } catch {
       setWalletError("Não foi possível atualizar o nome da carteira.")
     }
   }
 
   async function handleDisconnect(walletId: string) {
-    clearWalletFeedback()
+    clearWalletError()
 
     try {
       await disconnect(walletId)
-      setWalletFeedback("Carteira desconectada com sucesso.")
+
+      toast({
+        message: "Carteira desconectada com sucesso.",
+        variant: "success",
+      })
     } catch {
       setWalletError("Não foi possível desconectar a carteira.")
     }
@@ -246,11 +260,15 @@ export function AccountPage() {
 
     if (!confirmed) return
 
-    clearWalletFeedback()
+    clearWalletError()
 
     try {
       await deleteWallet(walletId)
-      setWalletFeedback("Carteira excluída com sucesso.")
+
+      toast({
+        message: "Carteira excluída com sucesso.",
+        variant: "success",
+      })
     } catch {
       setWalletError("Não foi possível excluir a carteira.")
     }
@@ -338,7 +356,7 @@ export function AccountPage() {
                 value={profileName}
                 onChange={(event) => {
                   setProfileName(event.target.value)
-                  clearProfileFeedback()
+                  clearProfileError()
                 }}
                 required
                 maxLength={100}
@@ -358,7 +376,7 @@ export function AccountPage() {
                 onChange={(event) => {
                   setAvatarUrl(event.target.value)
                   setAvatarPreviewError(false)
-                  clearProfileFeedback()
+                  clearProfileError()
                 }}
                 placeholder="https://exemplo.com/avatar.png"
                 autoComplete="url"
@@ -376,12 +394,6 @@ export function AccountPage() {
             >
               {isUpdatingProfile ? "Salvando..." : "Salvar perfil"}
             </button>
-
-            {profileFeedback && (
-              <p role="status" className="text-sm text-green-600">
-                {profileFeedback}
-              </p>
-            )}
 
             {profileError && (
               <p role="alert" className="text-sm text-destructive">
@@ -406,7 +418,7 @@ export function AccountPage() {
                 value={currentPassword}
                 onChange={(event) => {
                   setCurrentPassword(event.target.value)
-                  clearPasswordFeedback()
+                  clearPasswordError()
                 }}
                 required
                 autoComplete="current-password"
@@ -424,7 +436,7 @@ export function AccountPage() {
                 value={newPassword}
                 onChange={(event) => {
                   setNewPassword(event.target.value)
-                  clearPasswordFeedback()
+                  clearPasswordError()
                 }}
                 required
                 minLength={8}
@@ -443,7 +455,7 @@ export function AccountPage() {
                 value={confirmPassword}
                 onChange={(event) => {
                   setConfirmPassword(event.target.value)
-                  clearPasswordFeedback()
+                  clearPasswordError()
                 }}
                 required
                 minLength={8}
@@ -464,12 +476,6 @@ export function AccountPage() {
             >
               {isUpdatingPassword ? "Alterando..." : "Alterar senha"}
             </button>
-
-            {passwordFeedback && (
-              <p role="status" className="text-sm text-green-600">
-                {passwordFeedback}
-              </p>
-            )}
 
             {passwordError && (
               <p role="alert" className="text-sm text-destructive">
@@ -513,7 +519,7 @@ export function AccountPage() {
                 value={walletName}
                 onChange={(event) => {
                   setWalletName(event.target.value)
-                  clearWalletFeedback()
+                  clearWalletError()
                 }}
                 placeholder="Ex.: Minha carteira principal"
                 required
@@ -531,7 +537,7 @@ export function AccountPage() {
                 value={walletAddress}
                 onChange={(event) => {
                   setWalletAddress(event.target.value)
-                  clearWalletFeedback()
+                  clearWalletError()
                 }}
                 placeholder="Informe um endereço fictício"
                 required
@@ -549,12 +555,6 @@ export function AccountPage() {
             >
               {isConnecting ? "Conectando..." : "Conectar carteira"}
             </button>
-
-            {walletFeedback && (
-              <p role="status" className="text-sm text-green-600">
-                {walletFeedback}
-              </p>
-            )}
 
             {walletError && (
               <p role="alert" className="text-sm text-destructive">
@@ -623,7 +623,7 @@ export function AccountPage() {
                             value={editingWalletName}
                             onChange={(event) => {
                               setEditingWalletName(event.target.value)
-                              clearWalletFeedback()
+                              clearWalletError()
                             }}
                             maxLength={50}
                             required

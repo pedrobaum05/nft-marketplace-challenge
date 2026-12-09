@@ -6,6 +6,7 @@ import Decimal from "decimal.js"
 import { AppHeader } from "@/components/layout/app-header"
 import { useAuth } from "@/hooks/use-auth"
 import { useCart } from "@/hooks/use-cart"
+import { useToast } from "@/hooks/use-toast"
 import { createQuote } from "@/services/checkout.service"
 import type { CartQuote, NetworkId } from "@/types"
 
@@ -34,6 +35,7 @@ const NETWORKS: {
 
 export function CartPage() {
   const { isAuthenticated } = useAuth()
+  const { toast } = useToast()
 
   const {
     items,
@@ -53,7 +55,6 @@ export function CartPage() {
   const [selectedNetwork, setSelectedNetwork] =
     useState<NetworkId>("ethereum")
   const [quote, setQuote] = useState<CartQuote | null>(null)
-  const [quoteError, setQuoteError] = useState("")
   const [isQuoting, setIsQuoting] = useState(false)
 
   const subtotal = items.reduce(
@@ -71,7 +72,6 @@ export function CartPage() {
     try {
       await updateItem({ itemId, quantity })
       setQuote(null)
-      setQuoteError("")
     } catch {
       setActionError("Não foi possível atualizar a quantidade.")
     }
@@ -83,7 +83,6 @@ export function CartPage() {
     try {
       await removeItem(itemId)
       setQuote(null)
-      setQuoteError("")
     } catch {
       setActionError("Não foi possível remover este NFT.")
     }
@@ -95,7 +94,6 @@ export function CartPage() {
     try {
       await clear()
       setQuote(null)
-      setQuoteError("")
     } catch {
       setActionError("Não foi possível limpar o carrinho.")
     }
@@ -103,11 +101,9 @@ export function CartPage() {
 
   async function handleCreateQuote() {
     if (!isAuthenticated) {
-      setQuoteError("Entre na sua conta para gerar uma cotação.")
       return
     }
 
-    setQuoteError("")
     setActionError("")
     setIsQuoting(true)
 
@@ -120,11 +116,21 @@ export function CartPage() {
       })
 
       setQuote(newQuote)
+
+      toast({
+        message: newQuote.coupon
+          ? `Cotação gerada com sucesso. Cupom ${newQuote.coupon.code} aplicado.`
+          : "Cotação gerada com sucesso.",
+        variant: "success",
+      })
     } catch {
       setQuote(null)
-      setQuoteError(
-        "Não foi possível gerar a cotação. Verifique o cupom e tente novamente.",
-      )
+
+      toast({
+        message:
+          "Não foi possível gerar a cotação. Verifique o cupom e tente novamente.",
+        variant: "error",
+      })
     } finally {
       setIsQuoting(false)
     }
@@ -340,7 +346,6 @@ export function CartPage() {
                     onChange={(event) => {
                       setSelectedNetwork(event.target.value as NetworkId)
                       setQuote(null)
-                      setQuoteError("")
                     }}
                     className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary disabled:opacity-50"
                   >
@@ -373,7 +378,6 @@ export function CartPage() {
                     onChange={(event) => {
                       setCouponCode(event.target.value)
                       setQuote(null)
-                      setQuoteError("")
                     }}
                     placeholder="Ex.: WELCOME10"
                     maxLength={30}
@@ -402,12 +406,6 @@ export function CartPage() {
                       Entre na sua conta
                     </Link>{" "}
                     para gerar uma cotação e finalizar a compra.
-                  </p>
-                )}
-
-                {quoteError && (
-                  <p role="alert" className="text-sm text-red-500">
-                    {quoteError}
                   </p>
                 )}
 

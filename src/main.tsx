@@ -7,6 +7,7 @@ import { RouterProvider } from "@tanstack/react-router"
 import "./index.css"
 
 import { queryClient } from "./lib/query-client"
+import { ToastProvider } from "./components/ui/toast/toast-provider"
 
 async function enableMocking(): Promise<void> {
   const { worker } = await import("./mocks/browser")
@@ -30,7 +31,9 @@ async function bootstrap(): Promise<void> {
   createRoot(rootElement).render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
+        <ToastProvider>
+          <RouterProvider router={router} />
+        </ToastProvider>
       </QueryClientProvider>
     </StrictMode>,
   )

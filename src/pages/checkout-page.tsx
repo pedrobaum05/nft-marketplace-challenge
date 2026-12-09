@@ -7,6 +7,7 @@ import Decimal from "decimal.js"
 import { AppHeader } from "@/components/layout/app-header"
 import { useCart } from "@/hooks/use-cart"
 import { useOrders } from "@/hooks/use-orders"
+import { useToast } from "@/hooks/use-toast"
 import { useWallets } from "@/hooks/use-wallets"
 import { getQuote } from "@/services/checkout.service"
 import type { Order } from "@/types"
@@ -24,6 +25,7 @@ function getOrderStorageKey(quoteId: string) {
 export function CheckoutPage() {
   const { quoteId } = useSearch({ from: "/checkout" })
   const { removeItem, isRemoving } = useCart()
+  const { toast } = useToast()
 
   const [selectedWalletId, setSelectedWalletId] = useState("")
   const [orderId, setOrderId] = useState<string | undefined>(() => {
@@ -96,6 +98,11 @@ export function CheckoutPage() {
       )
 
       setOrderId(createdOrderId)
+
+      toast({
+        message: "Pedido criado. Aguardando confirmação do pagamento.",
+        variant: "success",
+      })
     } catch {
       setActionError(
         "Não foi possível criar o pedido. Verifique a cotação e a carteira selecionada.",
@@ -121,6 +128,18 @@ export function CheckoutPage() {
         orderId: order.id,
         status,
       })
+
+      if (status === "confirmed") {
+        toast({
+          message: "Pagamento aprovado! Compra confirmada com sucesso.",
+          variant: "success",
+        })
+      } else {
+        toast({
+          message: "Pagamento recusado. Você pode tentar novamente.",
+          variant: "info",
+        })
+      }
     } catch {
       setActionError(
         "Não foi possível atualizar o status do pedido. Tente novamente.",
