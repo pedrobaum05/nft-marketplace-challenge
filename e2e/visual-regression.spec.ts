@@ -64,6 +64,12 @@ async function preparePayment(page: Page): Promise<void> {
   await expect(
     page.getByRole("button", { name: "Confirmar compra" }),
   ).toBeEnabled()
+
+  const quoteToast = page
+    .getByRole("status")
+    .filter({ hasText: "Cotação gerada com sucesso." })
+
+  await expect(quoteToast).toBeVisible()
 }
 
 async function captureVisual(page: Page, name: string): Promise<void> {
