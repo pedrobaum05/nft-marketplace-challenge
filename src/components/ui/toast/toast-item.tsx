@@ -6,7 +6,7 @@ import {
   X,
 } from "lucide-react"
 
-import type { Toast } from "./toast-provider"
+import type { Toast } from "./toast-context"
 
 interface ToastItemProps {
   toast: Toast

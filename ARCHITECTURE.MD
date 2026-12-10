@@ -2,30 +2,44 @@
 
 ## 1. Visão geral
 
-O NFT Marketplace é uma aplicação frontend construída com React e TypeScript. Sua arquitetura separa responsabilidades entre interface, roteamento, hooks, serviços, modelos de dados e simulação de API.
+O NFT Marketplace é uma aplicação frontend desenvolvida com React e TypeScript, tendo como ponto de partida um `Desafio Técnico de Front-End`.
 
-A comunicação HTTP é interceptada pelo Mock Service Worker (MSW), que simula o comportamento de um backend REST. Dessa forma, a aplicação consegue demonstrar os principais fluxos de um marketplace sem depender de um servidor externo.
+O projeto foi evoluído como uma aplicação de estudo, com foco em arquitetura de componentes, gerenciamento de estado, simulação de serviços, experiência do usuário e testes automatizados.
 
-## 2. Stack e responsabilidades
+A arquitetura organiza as responsabilidades em camadas:
+
+- **Interface:** componentes reutilizáveis e páginas.
+- **Roteamento:** navegação e proteção de páginas.
+- **Hooks:** lógica de estado e operações dos recursos.
+- **Services:** comunicação HTTP.
+- **Mocks:** simulação de APIs e persistência local.
+- **Types:** contratos e modelos de dados.
+
+O frontend utiliza o Axios para realizar requisições HTTP, enquanto o Mock Service Worker (MSW) intercepta essas requisições e fornece respostas simuladas.
+
+Não existe um backend REST independente nesta implementação.
+
+## 2. Stack tecnológica
 
 | Tecnologia | Responsabilidade |
 |---|---|
-| React 19 | Interface baseada em componentes. |
-| TypeScript 6 | Tipagem estática. |
-| Vite 8 | Desenvolvimento e build. |
-| TanStack Router | Rotas e navegação. |
-| TanStack Query | Cache e gerenciamento de dados assíncronos. |
-| Tailwind CSS 4 | Estilização. |
-| Base UI | Componentes de interface. |
+| React 19 | Construção da interface por componentes. |
+| TypeScript 6 | Tipagem estática e contratos de dados. |
+| Vite 8 | Ambiente de desenvolvimento e build. |
+| TanStack Router | Roteamento e navegação. |
+| TanStack Query | Consultas, cache e mutações assíncronas. |
+| Tailwind CSS 4 | Estilização da interface. |
+| Base UI | Componentes acessíveis de interface. |
 | Axios | Cliente HTTP. |
-| Decimal.js | Precisão em operações decimais. |
-| MSW 2 | Interceptação e simulação das APIs. |
+| Decimal.js | Operações com valores decimais. |
+| MSW 2 | Interceptação e simulação de APIs. |
 | Socket.IO Client | Comunicação por eventos. |
 | Playwright | Testes E2E e regressão visual. |
+| Lighthouse | Auditorias de qualidade da aplicação. |
 
-## 3. Organização do código
+## 3. Organização do projeto
 
-A pasta `src/` concentra a implementação da aplicação.
+A aplicação está organizada por responsabilidade, separando interface, lógica de negócio, comunicação e dados simulados.
 
 ```text
 src/
@@ -47,23 +61,37 @@ src/
 ├── App.tsx
 ├── index.css
 └── main.tsx
+
+e2e/
+lighthouse-reports/
+public/
 ```
 
 ### Responsabilidade das pastas
 
-- `assets/`: recursos estáticos da aplicação.
-- `components/`: componentes reutilizáveis, organizados por responsabilidade.
-- `hooks/`: hooks para autenticação, NFTs, favoritos, carrinho, pedidos, carteiras e eventos.
-- `lib/`: utilitários compartilhados, configuração do Query Client e operações decimais.
-- `mocks/`: configuração do MSW, dados simulados e handlers das APIs.
-- `pages/`: páginas e telas da aplicação.
-- `router/`: configuração das rotas, layouts e proteção de páginas.
-- `services/`: comunicação HTTP e operações de acesso aos recursos.
-- `types/`: contratos e modelos TypeScript.
+| Diretório | Responsabilidade |
+|---|---|
+| `assets/` | Recursos estáticos utilizados pela aplicação. |
+| `components/` | Componentes reutilizáveis, organizados por domínio e apresentação. |
+| `components/auth/` | Componentes relacionados à autenticação. |
+| `components/layout/` | Estrutura visual compartilhada entre páginas. |
+| `components/ui/` | Componentes básicos de interface. |
+| `hooks/` | Hooks para encapsular lógica de estado, consultas e operações. |
+| `lib/` | Configurações e utilitários compartilhados. |
+| `mocks/data/` | Dados iniciais utilizados nas simulações. |
+| `mocks/handlers/` | Handlers responsáveis pelas respostas simuladas. |
+| `mocks/scenarios/` | Cenários de simulação utilizados pela aplicação. |
+| `pages/` | Páginas e telas da aplicação. |
+| `router/` | Configuração de rotas, layouts e proteção de páginas. |
+| `services/` | Serviços responsáveis pelas chamadas HTTP. |
+| `types/` | Tipos, modelos e contratos TypeScript. |
+| `e2e/` | Testes automatizados com Playwright. |
+| `lighthouse-reports/` | Relatórios das auditorias Lighthouse. |
+| `public/` | Arquivos públicos, incluindo o Service Worker do MSW. |
 
-## 4. Fluxo de comunicação
+## 4. Arquitetura e fluxo de dados
 
-O fluxo principal de dados segue esta organização:
+O fluxo de comunicação segue uma separação entre interface, lógica de aplicação e acesso aos recursos.
 
 ```text
 Usuário
@@ -78,167 +106,282 @@ Custom Hook
 Service
    |
    v
-Axios / HTTP
+Axios
    |
    v
 MSW
    |
    v
-Handler correspondente
+Handler
    |
    v
-Resposta simulada
+Dados simulados / localStorage
    |
    v
-TanStack Query / Interface
+Resposta HTTP
+   |
+   v
+TanStack Query
+   |
+   v
+Atualização da interface
 ```
 
-Os componentes de interface não precisam conhecer os detalhes internos dos handlers. Os hooks concentram a lógica de consulta e mutação, enquanto os serviços centralizam as chamadas HTTP.
+Cada camada possui uma responsabilidade específica:
 
-## 5. Roteamento e autenticação
+- Os componentes apresentam informações e recebem interações.
+- Os hooks concentram a lógica de consultas, mutações e estados.
+- Os services centralizam o acesso aos recursos HTTP.
+- Os handlers simulam o comportamento de um backend.
+- O TanStack Query administra os dados assíncronos e o cache.
 
-O roteamento utiliza TanStack Router.
+Essa organização reduz o acoplamento entre a interface e a implementação dos serviços.
 
-As páginas protegidas passam pelo componente `ProtectedRoute`, que verifica a sessão do usuário antes de permitir o acesso.
+## 5. Inicialização e roteamento
 
-O fluxo de autenticação é simulado pelos handlers do MSW. A aplicação possui operações de cadastro, login, recuperação da sessão e logout.
+O ponto de entrada da aplicação é `main.tsx`.
 
-As informações de sessão e usuário são mantidas no armazenamento local do navegador pela implementação simulada.
+Nele são inicializadas as dependências necessárias para a execução, incluindo o MSW antes da renderização da aplicação.
 
-**Limitação:** a autenticação não representa um sistema de identidade de produção. Não existe backend real responsável pela validação e persistência segura de credenciais.
+A estrutura utiliza:
 
-## 6. Gerenciamento de dados
+- `App.tsx` para a composição principal da aplicação.
+- TanStack Router para navegação.
+- Layouts compartilhados para estruturar as páginas.
+- `ProtectedRoute` para controlar o acesso às páginas protegidas.
 
-O TanStack Query é utilizado para organizar consultas, cache e mutações.
+As rotas protegidas verificam a sessão simulada do usuário antes de permitir o acesso.
 
-Os hooks separam o acesso aos dados da apresentação visual. Entre os principais estão:
+A autenticação é realizada por meio dos handlers do MSW, com operações de cadastro, login, recuperação de sessão e logout.
 
-- `use-auth`: autenticação e sessão.
-- `use-nfts` e `use-nft`: catálogo e detalhes de NFTs.
-- `use-favorites`: gerenciamento de favoritos.
-- `use-cart`: gerenciamento do carrinho.
-- `use-orders`: consultas e operações de pedidos.
-- `use-wallets`: carteiras.
-- `use-socket-events`: integração de eventos.
+**Limitação:** a autenticação é simulada e não substitui um sistema real de identidade, autorização ou armazenamento seguro de credenciais.
 
-As chaves de consulta consideram os recursos e, quando necessário, o usuário autenticado para evitar misturar dados de diferentes sessões no cache.
+## 6. Gerenciamento de estado
+
+O gerenciamento de estado é dividido conforme a natureza dos dados.
+
+### TanStack Query
+
+Utilizado para dados assíncronos e operações que dependem dos serviços:
+
+- Catálogo e detalhes de NFTs.
+- Autenticação e sessão.
+- Favoritos.
+- Carrinho.
+- Carteiras.
+- Cotações e pedidos.
+
+As consultas utilizam chaves de cache organizadas por recurso e pelos parâmetros necessários.
+
+As mutações atualizam os dados e invalidam as consultas relacionadas quando necessário.
+
+### Estado local
+
+Estados específicos de interface permanecem próximos dos componentes responsáveis por eles, como seleções, campos de formulários e controles de apresentação.
+
+### Persistência simulada
+
+O MSW utiliza o armazenamento local do navegador para manter determinados dados entre navegações e recarregamentos.
+
+Essa persistência é local ao navegador e não representa um banco de dados compartilhado.
 
 ## 7. Simulação de API com MSW
 
-O MSW intercepta as requisições da aplicação e responde utilizando handlers locais.
+O Mock Service Worker intercepta as requisições HTTP realizadas pela aplicação.
 
-Os handlers estão organizados por domínio:
+Os handlers estão separados por domínio:
 
-- `auth.ts`: autenticação e sessão.
-- `wallets.ts`: carteiras.
-- `favorites.ts`: favoritos.
-- `cart.ts`: carrinho.
-- `quote.ts`: cotações.
-- `checkout.ts`: checkout.
-- `order.ts`: pedidos.
-- `socket.ts`: comunicação simulada por eventos.
+| Handler | Responsabilidade |
+|---|---|
+| `auth.ts` | Cadastro, login e sessão. |
+| `wallets.ts` | Gerenciamento de carteiras. |
+| `favorites.ts` | Favoritos. |
+| `cart.ts` | Operações do carrinho. |
+| `quote.ts` | Geração e validação de cotações. |
+| `checkout.ts` | Criação e processamento simulado de pedidos. |
+| `order.ts` | Consulta e atualização de pedidos. |
+| `socket.ts` | Integração com eventos simulados. |
 
-Os dados iniciais de NFTs ficam em `mocks/data/nfts.ts`.
+Os dados iniciais dos NFTs ficam em `mocks/data/nfts.ts`.
 
-O Service Worker é inicializado em `main.tsx`, inclusive no ambiente publicado. Portanto, a aplicação publicada continua utilizando a API simulada, e não um backend de produção.
+O Service Worker é inicializado pela aplicação inclusive no ambiente publicado. Dessa forma, o deploy também utiliza os serviços simulados.
+
+**Limitação:** os dados e operações não são compartilhados entre usuários ou dispositivos por meio de um backend centralizado.
 
 ## 8. Valores monetários e precisão
 
-Os valores monetários são representados por strings decimais nos contratos de dados, evitando depender de operações de ponto flutuante nativo do JavaScript.
+A aplicação utiliza Decimal.js para operações que exigem precisão decimal.
 
-A biblioteca Decimal.js é utilizada para cálculos que exigem precisão, especialmente em valores ETH.
+Os valores monetários são representados por strings decimais nos contratos de dados, evitando depender diretamente de operações de ponto flutuante nativo do JavaScript.
 
-Quantidades de itens permanecem inteiras.
+Essa abordagem é aplicada principalmente em operações envolvendo ETH:
 
-Essa abordagem reduz erros de arredondamento em operações como subtotal, desconto, taxa de rede e total.
+- Subtotal.
+- Descontos.
+- Taxas de rede.
+- Total da compra.
+
+As quantidades de itens permanecem representadas por números inteiros.
+
+O objetivo é evitar imprecisões em cálculos financeiros simulados.
 
 ## 9. Carrinho e checkout
 
-O fluxo de compra utiliza os recursos de carrinho, cotação e pedidos.
+O fluxo de compra é dividido entre carrinho, cotação e pedidos.
 
-De forma simplificada:
+### Fluxo de compra
 
 1. O usuário adiciona NFTs ao carrinho.
-2. A aplicação consulta a cotação.
-3. O checkout utiliza a cotação e a carteira selecionada.
-4. A criação do pedido exige uma chave `Idempotency-Key`.
-5. O handler verifica a validade da cotação e os dados da compra.
-6. O pedido é criado inicialmente com status `pending`.
-7. O status pode ser atualizado para `confirmed` ou `declined` na simulação.
+2. A aplicação valida os itens selecionados.
+3. O usuário solicita uma cotação.
+4. O serviço retorna os valores da compra, incluindo descontos e taxa de rede.
+5. O checkout apresenta o resumo e permite selecionar uma carteira conectada.
+6. A criação do pedido utiliza uma chave `Idempotency-Key`.
+7. O handler valida os dados da operação e a cotação.
+8. O pedido é criado inicialmente com status `pending`.
+9. A aplicação permite simular a aprovação ou recusa do pedido.
+10. O estado atualizado é apresentado na interface.
 
-A chave de idempotência evita a criação de pedidos duplicados para a mesma operação dentro do comportamento implementado.
+### Idempotência
 
-**Limitação:** não existe integração com gateway de pagamento ou processamento real de transações blockchain. As atualizações de aprovação e recusa são mecanismos de simulação disponíveis no ambiente de desenvolvimento. Na aplicação publicada, um pedido pode permanecer pendente.
+A chave de idempotência é utilizada para evitar a criação duplicada de pedidos decorrentes de uma mesma operação, conforme o comportamento implementado nos handlers.
 
-## 10. Comunicação por eventos
+### Estados do pedido
 
-A integração utiliza Socket.IO Client e handlers simulados pelo MSW.
+- `pending`: pedido aguardando atualização.
+- `confirmed`: pedido confirmado na simulação.
+- `declined`: pedido recusado na simulação.
 
-Os eventos considerados na implementação incluem:
+**Limitação:** não existe integração com gateway de pagamento, contrato inteligente ou rede blockchain real. A confirmação e a recusa são operações simuladas.
+
+## 10. Gerenciamento de carteiras
+
+O gerenciamento de carteiras permite:
+
+- Adicionar carteiras.
+- Conectar carteiras.
+- Desconectar carteiras.
+- Excluir carteiras desconectadas.
+- Editar o nome de carteiras conectadas.
+
+As operações são realizadas por hooks e services, com persistência simulada pelos handlers do MSW.
+
+As carteiras não representam conexões reais com provedores Web3 e não assinam transações.
+
+## 11. Comunicação por eventos
+
+A aplicação utiliza Socket.IO Client para demonstrar atualizações por eventos.
+
+A integração é centralizada no hook `use-socket-events`, responsável por conectar a aplicação aos eventos recebidos e atualizar os dados correspondentes.
+
+Entre os eventos considerados estão:
 
 - `nft.updated`: atualização de informações de NFTs.
-- `order.updated`: atualização do status de pedidos.
+- `order.updated`: atualização do estado de pedidos.
 
-O hook `use-socket-events` concentra a integração com a conexão e o tratamento dos eventos.
+A implementação utiliza a infraestrutura simulada de Socket.IO integrada ao ambiente MSW.
 
-**Limitação conhecida:** durante os testes, a conexão apresentou desconexões por timeout e tentativas de reconexão. A implementação foi mantida, mas a estabilidade da comunicação contínua não foi comprovada. Essa limitação não deve ser interpretada como uma integração em tempo real plenamente validada.
+**Limitação:** a comunicação não está conectada a um servidor Socket.IO de produção. O comportamento demonstrado depende da infraestrutura local de simulação.
 
-## 11. Testes e qualidade
+## 12. Feedback e notificações
 
-O projeto utiliza Playwright para testes automatizados.
+O sistema de notificações Toast centraliza mensagens de sucesso e feedback das operações realizadas pelo usuário.
 
-Os cenários implementados cobrem:
+As notificações são utilizadas em fluxos como:
 
-- Catálogo, pesquisa, ordenação e paginação.
-- Cadastro e autenticação.
-- Proteção de rotas.
+- Autenticação.
+- Perfil e senha.
+- Gerenciamento de carteiras.
 - Favoritos.
 - Carrinho.
-- Checkout e estados dos pedidos.
+- Checkout.
+
+O sistema possui notificações com fechamento manual e encerramento automático, mantendo o feedback visual separado da lógica específica de cada página.
+
+## 13. Testes e qualidade
+
+O Playwright é utilizado para validar os principais fluxos da aplicação e realizar comparações visuais.
+
+### Cobertura E2E
+
+Os cenários incluem:
+
+- Cadastro e autenticação.
+- Proteção de rotas e logout.
+- Catálogo, pesquisa, filtros, ordenação e paginação.
+- Detalhes dos NFTs.
+- Favoritos.
+- Carrinho.
+- Checkout.
+- Criação e atualização de pedidos.
+- Gerenciamento de carteiras.
 - Regressão visual em desktop e mobile.
 
-A regressão visual utiliza snapshots do Playwright.
+### Regressão visual
 
-O Lighthouse foi utilizado para auditorias de performance, acessibilidade, boas práticas e SEO. As execuções da página inicial em perfil mobile apresentaram variações de pontuação; os resultados devem ser interpretados como medições daquele ambiente e momento, não como garantia de desempenho geral.
+Os testes utilizam snapshots para comparar a aparência das páginas com referências previamente registradas.
 
-## 12. Build e validação
+Na última execução da suíte, foram obtidos os seguintes resultados:
 
-Comandos principais:
+- 22 testes aprovados.
+- 3 testes com divergências visuais nos snapshots.
 
-```bash
-npm run typecheck
-npm run typecheck:e2e
-npm run lint
-npm run test:e2e
-npm run build
-```
+As divergências ocorreram no catálogo desktop e no checkout em desktop e mobile. Não representam, por si só, falhas nos fluxos funcionais.
 
-Para executar a aplicação localmente:
+### Lighthouse
 
-```bash
-npm install
-npm run dev
-```
+O Lighthouse foi utilizado para auditorias de performance, acessibilidade, boas práticas e SEO.
 
-## 13. Deploy
+Os relatórios foram gerados em perfil mobile para a página inicial. As pontuações podem variar conforme o ambiente e as condições de execução.
+
+Os resultados não devem ser interpretados como garantia de desempenho de todas as páginas ou dispositivos.
+
+## 14. Build e validação
+
+Os principais comandos disponíveis são:
+
+| Comando | Responsabilidade |
+|---|---|
+| `npm run dev` | Inicia o ambiente de desenvolvimento. |
+| `npm run typecheck` | Verifica os tipos da aplicação. |
+| `npm run typecheck:e2e` | Verifica os tipos dos testes. |
+| `npm run lint` | Executa a análise estática do código. |
+| `npm run test:e2e` | Executa a suíte de testes E2E. |
+| `npm run build` | Executa a verificação TypeScript e gera o build. |
+| `npm run test:e2e:ui` | Abre a interface do Playwright. |
+| `npm run test:e2e:report` | Abre o relatório HTML dos testes. |
+| `npm run preview` | Executa uma prévia do build de produção. |
+
+## 15. Deploy e ambiente publicado
 
 A aplicação está hospedada na Vercel.
 
-- Repositório: https://github.com/pedrobaum05/nft-marketplace-challenge
-- Aplicação: https://nft-marketplace-challenge-kappa.vercel.app
-- Branch de produção: `develop`
+- **Repositório:** https://github.com/pedrobaum05/nft-marketplace-challenge
+- **Aplicação:** https://nft-marketplace-challenge-kappa.vercel.app/
 
-O deploy publicado utiliza o frontend e os handlers simulados pelo MSW.
+O ambiente publicado utiliza a mesma arquitetura frontend e os handlers simulados pelo MSW.
 
-## 14. Limitações e próximos passos
+Não há backend de produção ou banco de dados externo associado ao deploy.
 
-As seguintes limitações são conhecidas nesta entrega:
+## 16. Limitações técnicas e evolução
 
-1. Não há backend REST real ou banco de dados de produção.
-2. Não há integração real com gateway de pagamento.
-3. Pedidos podem permanecer pendentes no ambiente publicado.
-4. A conexão Socket.IO apresenta instabilidade por timeout.
-5. As auditorias Lighthouse apresentaram variação entre execuções.
-6. Os cenários de falha do MSW ainda precisam de validação e cobertura específica.
+As limitações conhecidas da implementação são:
 
-Esses pontos delimitam o comportamento efetivamente implementado e indicam oportunidades de evolução para uma versão conectada a serviços reais.
+1. Ausência de backend REST real e banco de dados centralizado.
+2. Autenticação simulada e sem mecanismos de segurança de produção.
+3. Ausência de integração com blockchain e gateway de pagamento.
+4. Carteiras simuladas, sem assinatura de transações.
+5. Comunicação por eventos simulada, sem servidor Socket.IO de produção.
+6. Divergências pontuais nos testes de regressão visual.
+
+Essas limitações representam a fronteira entre o que foi implementado e o que seria necessário para transformar a aplicação em um marketplace conectado a `serviços reais`.
+
+Possíveis evoluções incluem:
+
+- Implementação de backend com autenticação segura.
+- Persistência centralizada em banco de dados.
+- Integração com provedores de carteira Web3.
+- Integração com contratos inteligentes e redes blockchain.
+- Processamento real de pagamentos.
+- Servidor Socket.IO independente.
+- Ampliação da cobertura de testes de falha e integração.

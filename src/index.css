@@ -1,7 +1,7 @@
 
 @import "tailwindcss";
 
-/* Cores personalizadas do projeto */
+/* Cores personalizadas e tipografia do projeto */
 @theme {
   --color-ink: #140d0a;
   --color-surface-card: #241612;
@@ -11,11 +11,22 @@
   --color-border-soft: #55321f;
   --color-elevated: #fbfbfb;
 
-  --font-mono: "Roboto Mono", monospace;
+  --font-mono:
+    "Roboto Mono",
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Monaco,
+    Consolas,
+    "Liberation Mono",
+    "Courier New",
+    monospace;
 }
 
 /* Tokens semânticos compatíveis com shadcn/ui */
 :root {
+  color-scheme: dark;
+
   --background: #140d0a;
   --foreground: #f5f1eb;
 
@@ -46,13 +57,21 @@
 
   --radius: 0.625rem;
 
-  font-family: "Roboto Mono", monospace;
+  font-family:
+    "Roboto Mono",
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Monaco,
+    Consolas,
+    "Liberation Mono",
+    "Courier New",
+    monospace;
+
   color: var(--foreground);
-  background: var(--background);
+  background-color: var(--background);
+
   font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
 }
 
 /* Integra as variáveis CSS com as classes do Tailwind */
@@ -90,8 +109,16 @@
   box-sizing: border-box;
 }
 
+html {
+  min-width: 320px;
+  min-height: 100%;
+}
+
 body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
+  font-family: inherit;
+  color: var(--foreground);
+  background-color: var(--background);
 }

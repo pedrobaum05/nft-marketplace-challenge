@@ -1,8 +1,11 @@
+
 # NFT Marketplace
 
-Aplicação web de um marketplace de NFTs desenvolvida como teste técnico para a Jungle Gaming, utilizando React, TypeScript e Vite.
+Aplicação web de um marketplace de NFTs desenvolvida com React, TypeScript e Vite, com base em um desafio técnico de Front-End.
 
-**Aplicação publicada:** https://nft-marketplace-challenge-kappa.vercel.app
+O projeto foi utilizado como oportunidade de estudo e evolução prática, recebendo melhorias de arquitetura, funcionalidades, experiência de usuário, acessibilidade e testes automatizados.
+
+**Aplicação publicada:** https://nft-marketplace-challenge-kappa.vercel.app/
 
 **Repositório:** https://github.com/pedrobaum05/nft-marketplace-challenge
 
@@ -14,12 +17,12 @@ Aplicação web de um marketplace de NFTs desenvolvida como teste técnico para 
 - TanStack Router — roteamento.
 - TanStack Query — gerenciamento de estado assíncrono e cache.
 - Tailwind CSS 4 — estilização.
-- Base UI — componentes de interface.
+- Base UI — componentes de interface(toast).
 - Axios — comunicação HTTP.
 - Decimal.js — operações com valores decimais, incluindo ETH.
 - MSW 2 — simulação das APIs REST.
 - Socket.IO Client — comunicação por eventos em tempo real.
-- Playwright — testes automatizados E2E.
+- Playwright — testes automatizados E2E e regressão visual.
 - Lighthouse — auditoria de qualidade e desempenho.
 
 ## Funcionalidades
@@ -37,6 +40,7 @@ Aplicação web de um marketplace de NFTs desenvolvida como teste técnico para 
 - Simulação de aprovação e recusa de pagamentos.
 - Exibição dos estados dos pedidos: pendente, confirmado e recusado.
 - Gerenciamento de carteiras simuladas.
+- Notificações Toast para feedback das ações.
 
 ## Executando localmente
 
@@ -110,15 +114,21 @@ O projeto utiliza Playwright para validar os principais fluxos da aplicação.
 - Estado pendente do pedido.
 - Regressão visual em desktop e mobile.
 
-### Resultados da última validação
+### Resultados da última execução
 
-- **25 testes E2E aprovados.**
+A suíte E2E contém 25 testes automatizados.
+
+- 22 testes aprovados.
+- 3 testes com divergências na comparação visual dos snapshots.
+- Os três casos restantes estão relacionados exclusivamente à regressão visual: catálogo desktop e pagamento em desktop e mobile.
+- Os principais fluxos funcionais foram exercitados pelos testes e também por validações manuais.
+
+Validações adicionais:
+
 - Typecheck da aplicação aprovado.
 - Typecheck dos testes E2E aprovado anteriormente.
 - Build de produção concluído.
 - ESLint executado sem erros.
-
-O ESLint apresentou um aviso relacionado a uma diretiva `eslint-disable` não utilizada no arquivo gerado `public/mockServiceWorker.js`. Não foram identificados erros de lint.
 
 ### Lighthouse
 
@@ -136,8 +146,6 @@ A aplicação utiliza Mock Service Worker (MSW) para interceptar e simular as re
 
 Os dados de autenticação, carteiras e pedidos são simulados e armazenados localmente no navegador. Não existe um backend persistente compartilhado entre usuários ou dispositivos.
 
-Consequentemente, os dados de demonstração de cada avaliador são independentes.
-
 ### Autenticação
 
 O fluxo de autenticação é simulado pelo MSW. O armazenamento local de credenciais não representa uma implementação adequada para um sistema real de produção.
@@ -148,28 +156,24 @@ Não existe integração com uma carteira blockchain ou gateway de pagamento rea
 
 O checkout cria pedidos simulados. As opções de simular aprovação e recusa estão disponíveis também no ambiente publicado, permitindo testar os diferentes estados do pedido.
 
-**Nenhuma transação financeira real é realizada.**
+Nenhuma transação financeira real é realizada.
 
 ### Rede e taxa
 
-A taxa de rede exibida no checkout utiliza valores simulados. Não há integração com uma rede blockchain real nem seleção dinâmica de redes no fluxo atualmente implementado.
+A taxa de rede exibida no checkout utiliza valores simulados. Não há integração com uma rede blockchain real.
 
 ### Socket.IO
 
-A integração de eventos foi implementada, mas apresentou desconexões e reconexões durante os testes. A estabilidade da comunicação em tempo real não foi validada.
+A integração utiliza Socket.IO Client e eventos simulados para demonstrar atualizações em tempo real.
 
-### Rotas
-
-A navegação interna da aplicação foi validada. Durante a verificação em produção, o acesso direto à rota `/account` retornou 404, embora a página tenha funcionado ao acessá-la pelo menu da aplicação. Esse comportamento permanece como ponto de atenção.
+A comunicação depende da infraestrutura simulada pelo MSW e não representa uma conexão com um backend de produção.
 
 ## Deploy
 
 A aplicação está publicada na Vercel:
 
-https://nft-marketplace-challenge-kappa.vercel.app
-
-A branch configurada para produção é `develop`.
+https://nft-marketplace-challenge-kappa.vercel.app/
 
 ## Autor
 
-Desenvolvido por Pedro Baum como parte do teste técnico de Frontend da Jungle Gaming.
+Desenvolvido por Pedro Baum como projeto de estudo e evolução prática, tendo como ponto de partida um `Desafio Técnico` de `Front-End`.

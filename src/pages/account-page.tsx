@@ -1,5 +1,5 @@
 
-import { useEffect, useState, type FormEvent } from "react"
+import { useState, type FormEvent } from "react"
 import { Link } from "@tanstack/react-router"
 
 import { AppHeader } from "@/components/layout/app-header"
@@ -37,6 +37,15 @@ export function AccountPage() {
   const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl ?? "")
   const [avatarPreviewError, setAvatarPreviewError] = useState(false)
 
+  const [previousUser, setPreviousUser] = useState(user)
+
+  if (user && user !== previousUser) {
+    setPreviousUser(user)
+    setProfileName(user.name)
+    setAvatarUrl(user.avatarUrl ?? "")
+    setAvatarPreviewError(false)
+  }
+
   const [currentPassword, setCurrentPassword] = useState("")
   const [newPassword, setNewPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
@@ -49,27 +58,6 @@ export function AccountPage() {
   const [profileError, setProfileError] = useState<string | null>(null)
   const [passwordError, setPasswordError] = useState<string | null>(null)
   const [walletError, setWalletError] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (!user) return
-
-    setProfileName(user.name)
-    setAvatarUrl(user.avatarUrl ?? "")
-    setAvatarPreviewError(false)
-  }, [user])
-
-  useEffect(() => {
-    if (!editingWalletId) return
-
-    const editingWallet = wallets.find(
-      (wallet) => wallet.id === editingWalletId,
-    )
-
-    if (!editingWallet || editingWallet.status !== "connected") {
-      setEditingWalletId(null)
-      setEditingWalletName("")
-    }
-  }, [wallets, editingWalletId])
 
   if (!user) {
     return null
@@ -236,6 +224,10 @@ export function AccountPage() {
 
     try {
       await disconnect(walletId)
+
+      if (editingWalletId === walletId) {
+        handleCancelEditing()
+      }
 
       toast({
         message: "Carteira desconectada com sucesso.",
@@ -597,7 +589,8 @@ export function AccountPage() {
               !error &&
               wallets.map((wallet) => {
                 const isConnected = wallet.status === "connected"
-                const isEditing = editingWalletId === wallet.id
+                const isEditing =
+                  editingWalletId === wallet.id && isConnected
 
                 return (
                   <article
